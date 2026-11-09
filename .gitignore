@@ -1,0 +1,14 @@
+org/
+*.pdf
+.env
+__pycache__/
+*.pyc
+skills/*/tests/.tmp/
+skills/*/tests/.acceptance/
+skills/*/tests/.smoke/
+.slop-rewrite-test/
+styleguides/*/corpus/html/
+styleguides/*/reading-pack*.md
+taste/*
+!taste/README.md
+styleguides/guides.local.json

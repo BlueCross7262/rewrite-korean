@@ -1,0 +1,10 @@
+{
+  "name": "slop-rewrite",
+  "version": "0.1.0",
+  "description": "AI가 쓴 한국어 초안의 AI 티를 덜어 내고 문체와 취향에 맞게 다시 쓰는 스킬 셋(slop-rewrite, styleguide-builder, taste-builder)과 검사기",
+  "author": {
+    "name": "cy.ryu"
+  },
+  "license": "MIT",
+  "keywords": ["korean", "editing", "writing", "style-guide"]
+}
