@@ -77,24 +77,25 @@ def test_base_guidelines_common():
         assert gone not in bg, gone
     # 가이드는 기본 넷 + 사용자가 register_guide.py 로 등록한 것. 표마다 등록된 이름이 빠짐없이 있어야 한다.
     # 업무(2026-09-23)는 장르 검사기가 없는 기본 가이드다(_checker_kind none, _checks 는 빈 표).
-    # 토스(2026-10-13)는 이름을 불러야 쓰는 기본 가이드다. 줄글의 첫 기본 가이드가 아니라서 저절로 골라지지 않는다.
     names = [k for k in bg if not k.startswith("_")]
-    assert bg["_builtin"] == ["장피엠", "개조식", "업무", "토스"] and set(bg["_builtin"]) <= set(names), bg.get("_builtin")
-    assert {k: bg["_genre_of"][k] for k in bg["_builtin"]} == {"장피엠": "줄글", "개조식": "개조식", "업무": "줄글", "토스": "줄글"}
-    assert {k: bg["_checker_kind"][k] for k in bg["_builtin"]} == {"장피엠": "style", "개조식": "report", "업무": "none", "토스": "style"}
+    assert bg["_builtin"] == ["개조식", "업무"] and set(bg["_builtin"]) <= set(names), bg.get("_builtin")
+    assert {k: bg["_genre_of"][k] for k in bg["_builtin"]} == {"개조식": "개조식", "업무": "줄글"}
+    assert {k: bg["_checker_kind"][k] for k in bg["_builtin"]} == {"개조식": "report", "업무": "none"}
+    for gone in ("장피엠", "토스"):
+        assert gone not in bg and all(gone not in v for v in bg.values() if isinstance(v, (dict, list))), gone
     for table in ("_genre_of", "_checker_kind", "_checks", "_checks_short", "_pack_sections", "_s14_blocks"):
         assert set(bg[table]) == set(names), (table, set(bg[table]) ^ set(names))
     assert set(bg["_checker_kind"].values()) <= {"style", "report", "none"}, bg["_checker_kind"]
     assert bg["_checks"]["업무"] == {} and bg["_checks_short"]["업무"] == {}
     # 짧은 줄글(공백 제외 800자 이하)은 비율·불리언 규칙을 빼고 센다. 개조식은 짧은 글 구분이 없다(1쪽≈900자가 표준 분량).
-    assert "--subset counts" in bg["_checks_short"]["장피엠"]["md"], bg["_checks_short"]
     assert bg["_checks_short"]["개조식"]["md"] == bg["_checks"]["개조식"]["md"]
+    assert bg["_checks"]["개조식"] == bg["_checks_short"]["개조식"] and bg["_s14_strip_numeric"] == ["줄글"], bg.get("_s14_strip_numeric")
     assert bg["_short_chars"] == 800
     for s in ("check_all", "--bundle", "--hint"):
         assert s in (SKILL / "SKILL.md").read_text(encoding="utf-8"), s
     assert "--bundle" in BRIEF.read_text(encoding="utf-8")
-    assert bg["_pack_sections"]["장피엠"] == ["8", "11-2", "14"] and "11-3" in bg["_pack_sections"]["개조식"], bg["_pack_sections"]
-    assert "AI 티" in bg["_s14_blocks"]["장피엠"] and "표기" in bg["_s14_blocks"]["개조식"], bg["_s14_blocks"]
+    assert bg["_pack_sections"]["업무"] == ["14"] and "11-3" in bg["_pack_sections"]["개조식"], bg["_pack_sections"]
+    assert "구성" in bg["_s14_blocks"]["업무"] and "표기" in bg["_s14_blocks"]["개조식"], bg["_s14_blocks"]
     for p in (SKILL / "references" / "modes.md", BRIEF,
               PRINCIPLES / "invariants.md", PRINCIPLES / "ai-tells-ko.md",
               SKILL / "tests" / "evals" / "cases.md"):
@@ -120,7 +121,7 @@ def test_skill_docs_no_s3():
 
 def test_base_guidelines_resolve():
     bg = json.loads((SKILL / "references" / "base-guidelines.json").read_text(encoding="utf-8"))
-    assert set(bg) >= {"장피엠", "개조식"}
+    assert set(bg) >= {"업무", "개조식"}
     for k, cands in bg.items():
         if k.startswith("_"):
             continue
@@ -542,18 +543,6 @@ def test_check_html_wrapper():
     assert ex.returncode == 0, ex.stderr
     assert "## HTML 오프셋 검사용" in ex.stdout and "- 목록 항목 하나" in ex.stdout, ex.stdout
     assert "결론적으로 표는" not in ex.stdout, ex.stdout           # 표는 검사 대상이 아니다
-    j = run("skills/slop-rewrite/scripts/check_html.py", "--guide", "장피엠", f"{FIX}/html-sample.html")
-    assert j.returncode in (0, 1), j.stderr
-    d = json.loads(j.stdout)
-    d = d[0] if isinstance(d, list) else d
-    assert "hard_fail" in d, d
-    s = run("skills/slop-rewrite/scripts/check_html.py", "--guide", "장피엠", "--short", f"{FIX}/html-sample.html")
-    ds = json.loads(s.stdout)
-    ds = ds[0] if isinstance(ds, list) else ds
-    # Q1(2026-09-22) 뒤로 장피엠은 보통 경로도 개수·불리언 규칙만 본다. 짧은 글 명령과 같아졌다.
-    assert len(ds["rows"]) == len(d["rows"]), (len(ds["rows"]), len(d["rows"]))
-    all_rules = json.loads((ROOT / "styleguides/jangpm/targets.json").read_text(encoding="utf-8"))["rules"]
-    assert len(d["rows"]) < len(all_rules), (len(d["rows"]), len(all_rules))   # 분포 규칙이 빠졌다
     g = run("skills/slop-rewrite/scripts/check_html.py", "--guide", "개조식", f"{FIX}/html-sample.html")
     assert "[반드시 고칠 것]" in g.stdout, g.stdout + g.stderr
     print("PASS test_check_html_wrapper")
@@ -567,7 +556,7 @@ def test_check_html_levels():
     lines = [l for l in r.stdout.splitlines() if l.strip()]
     assert lines[1].startswith("□ 10월 전 매장"), lines
     assert lines[2].startswith("○ 원가율 38%"), lines
-    s = run("skills/slop-rewrite/scripts/check_html.py", "--guide", "장피엠",
+    s = run("skills/slop-rewrite/scripts/check_html.py", "--guide", "업무",
             "--extract-only", f"{FIX}/html-nested.html")
     sl = [l for l in s.stdout.splitlines() if l.strip()]
     assert sl[1].startswith("- 10월 전 매장") and sl[2].startswith("  - 원가율 38%"), sl
@@ -664,22 +653,22 @@ ALL = "skills/slop-rewrite/scripts/check_all.py"
 def test_check_all_pack():
     """--pack 은 서브에이전트가 읽을 묶음 하나다. 가이드 §8·사람이 보는 §11 하위절·§14 윤문 블록, 원칙 human 행과 §4, 취향 §0~§6.
     §0(읽는 법)·자동 계측 표·§14 의 새 글 전용 블록은 싣지 않는다(2026-09-14 경량화). 가이드 전문을 열지 않으므로 다른 절은 없다."""
-    r = run(ALL, "--guide", "장피엠", "--pack", f"{FIX}/ai-draft-prose.md")
+    r = run(ALL, "--guide", "업무", "--pack", f"{FIX}/ai-draft-prose.md")
     assert r.returncode == 0, r.stderr
-    for s in ("## 가이드 §8", "## 가이드 §11-2", "### 11-2.", "## 가이드 §14", "[AI 티]",
+    for s in ("## 가이드 §14", "[구성]", "[금지]",
               "| AT-24 |", "바꾸지 않는 것", "## 취향 §0~§6"):
         assert s in r.stdout, s
     # 취향 칸은 사용자 문서가 있으면 그 §0~§6, 없으면 한 줄 표시다.
     has_taste = (ROOT / "taste" / "writing-taste.md").exists()
     assert ("## 0. 우선순위와 적용 범위" in r.stdout) if has_taste else ("(취향 문서 없음)" in r.stdout), r.stdout[-400:]
-    for s in ("## 가이드 §0", "### 11-1.", "[목소리]", "[구조]", "[예시]", "[감정]", "[작업]", "[보존]",
+    for s in ("## 가이드 §0", "## 가이드 §8", "### 11-1.", "### 11-2.", "[목소리]", "[구조]", "[예시]", "[감정]", "[작업]", "[보존]",
               "## 3. 문장 길이와 호흡", "### 7-1.", "## 7. 보류·모순"):
         assert s not in r.stdout, s
     # 길이는 표본 취향으로 잰다. 주인의 취향 칸(§0~§6 전문)은 재지 않는다. test_prompt_build 는 프롬프트용 한 줄 요약만 _prompt_taste_budget 으로 잰다(0021)
     sys.path.insert(0, str(SKILL / "scripts"))
     import check_all as C
     bg = C.load_bg()
-    sample_pack = C.pack(bg, "장피엠", tuple(bg["_pack_sections"]["장피엠"]), taste_md=TASTE_SAMPLE)
+    sample_pack = C.pack(bg, "업무", tuple(bg["_pack_sections"]["업무"]), taste_md=TASTE_SAMPLE)
     assert "## 취향 §0~§6" in sample_pack and "W-" in sample_pack, "표본 취향이 묶음에 실린다"
     assert len(sample_pack) - len((ROOT / "styleguides/report/title-claims.md").read_text(encoding="utf-8")) < 9500, len(sample_pack)
     g = run(ALL, "--guide", "개조식", "--pack", f"{FIX}/ai-draft-report.md")
@@ -785,24 +774,24 @@ def test_check_all_hint_guide():
     def diagnose_last(guide, name):
         return run(ALL, "--guide", guide, f"{FIX}/{name}").stdout.rstrip("\n").splitlines()[-1]
 
-    # 줄글은 가이드가 여럿(장피엠·업무·토스)이라 기본 선택 없이 묻는다(2026-10-13). 개조식은 하나라 그것으로 간다.
     for name in ("purpose/mail.md", "ai-draft-prose.md", "abstain/already-clean.md"):
         out = lines("없음", name)
-        assert out[0].startswith("힌트: 줄글 ·") and out[3:] == ["가이드: 묻는다 · 가이드 둘 이상"], (name, out)
+        assert out[0].startswith("힌트: 줄글 ·") and len(out) == 5 and out[3] == "가이드: 업무", (name, out)
+        assert out[4] == diagnose_last("업무", name), (name, out[4])
     out = lines("없음", "ai-draft-report.md")
     assert len(out) == 5 and out[3] == "가이드: 개조식", out[3:]
     assert out[4].startswith("사전 검사: ") and out[4] == diagnose_last("개조식", "ai-draft-report.md"), out[4]
-    assert lines("장피엠", "abstain/already-clean.md")[4].startswith("사전 검사: 깨끗 · ")
+    assert lines("업무", "abstain/already-clean.md")[4].startswith("사전 검사: 깨끗 · ")
     # 짧은 줄글(752자)의 사전 검사는 진단과 같은 짧은 글 명령으로 센다
-    assert "짧은 글 예" in run(ALL, "--guide", "장피엠", f"{FIX}/ai-draft-prose.md").stdout
+    assert "짧은 글 예" in run(ALL, "--guide", "업무", f"{FIX}/ai-draft-prose.md").stdout
     # 애매 · 묻는다. 사전 검사 줄이 없다
     out = lines("없음", "clean-control.md")
     assert out[0].startswith("힌트: 애매 ·") and out[3:] == ["가이드: 묻는다 · 힌트 애매"], out
     # 가이드를 이름으로 주면 고르지 않는다(사용자가 지정했거나 질문에 답한 뒤)
     out = lines("개조식", "clean-control.md")
     assert len(out) == 5 and out[3] == "가이드: 개조식" and out[4] == diagnose_last("개조식", "clean-control.md"), out[3:]
-    out = lines("장피엠", "purpose/mail.md")
-    assert out[3] == "가이드: 장피엠" and out[4] == diagnose_last("장피엠", "purpose/mail.md"), out[3:]
+    out = lines("업무", "purpose/mail.md")
+    assert out[3] == "가이드: 업무" and out[4] == diagnose_last("업무", "purpose/mail.md"), out[3:]
     # 작성자 확인 트레일러는 힌트에서도 사전 검사에서도 본문이 아니다
     with tempfile.TemporaryDirectory() as d:
         body = (SKILL / "tests" / "fixtures" / "purpose" / "mail.md").read_text(encoding="utf-8")
@@ -815,7 +804,7 @@ def test_check_all_hint_guide():
     # 고르는 규칙 · 등록부만 보고 정한다. 그 장르에 가이드가 하나면 그것, 둘 이상이면 묻는다
     bg = json.loads((SKILL / "references" / "base-guidelines.json").read_text(encoding="utf-8"))
     sel = C.select_guide
-    assert sel(bg, "줄글") == (None, "가이드 둘 이상") and sel(bg, "개조식") == ("개조식", "")
+    assert sel(bg, "줄글") == ("업무", "") and sel(bg, "개조식") == ("개조식", "")
     assert sel(bg, "애매") == (None, "힌트 애매")
 
     def with_guides(**genre_of):
@@ -835,7 +824,7 @@ def test_check_all_hint_guide():
 def test_check_all_bundle():
     """--bundle 은 서브에이전트가 읽을 것 전부를 한 번에 낸다: 브리프 → 읽기 묶음 → 진단. 원문은 싣지 않는다(따로 Read).
     Bash 출력 상한(30K자) 안이어야 한다."""
-    r = run(ALL, "--guide", "장피엠", "--bundle", f"{FIX}/ai-draft-prose.md")
+    r = run(ALL, "--guide", "업무", "--bundle", f"{FIX}/ai-draft-prose.md")
     assert r.returncode == 0, r.stderr
     i = [r.stdout.find(s) for s in ("# 서브에이전트 브리프", "# 읽기 묶음 ·", "# check_all · 진단 ·")]
     assert i[0] == 0 and i[0] < i[1] < i[2], i
@@ -855,10 +844,10 @@ def test_skill_budget():
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     assert len(skill) <= 7500 and skill.count("\n") <= 120, (len(skill), skill.count("\n"))
     assert len(BRIEF.read_text(encoding="utf-8")) <= 6000
-    p = run(ALL, "--guide", "장피엠", "--pack", f"{FIX}/ai-draft-prose.md").stdout
+    p = run(ALL, "--guide", "업무", "--pack", f"{FIX}/ai-draft-prose.md").stdout
     title_rule = (ROOT / "styleguides/report/title-claims.md").read_text(encoding="utf-8")
     assert len(title_rule) <= 1300, len(title_rule)  # RT-01 입력 예산, 기존 묶음 한도는 유지
-    examples = (ROOT / "styleguides/jangpm/examples.md")
+    examples = (ROOT / "styleguides/business/examples.md")
     ex_len = len(examples.read_text(encoding="utf-8")) if examples.exists() else 0
     assert len(p) - len(title_rule) - ex_len <= 9000, (len(p), ex_len)   # 예문은 Q3 의 새 입력이다
     print("PASS test_skill_budget")
@@ -882,10 +871,11 @@ def test_brief_review_only():
 def test_check_all_diagnose():
     """--orig 없이 부르면 진단 단계다. 장르·원칙·취향 검사기를 한 번에 돌려 finding 을 한 줄씩 낸다.
     짧은 글 판정(줄글 800자 이하)을 스스로 하고 장르 명령을 _checks_short 로 바꾼다."""
-    r = run(ALL, "--guide", "장피엠", f"{FIX}/ai-draft-prose.md")
+    r = run(ALL, "--guide", "업무", f"{FIX}/ai-draft-prose.md")
     assert r.returncode == 0, r.stderr
-    for s in ("## 장르", "## 원칙", "## 취향", "짧은 글 예", "AT-07", "human"):
+    for s in ("## 원칙", "## 취향", "짧은 글 예", "AT-07", "human"):
         assert s in r.stdout, (s, r.stdout[:500])
+    assert "## 장르" not in r.stdout, r.stdout[:500]
     assert "판정:" not in r.stdout
     assert "hard" in r.stdout and "[info]" in r.stdout, r.stdout[:800]
     d = run(ALL, "--guide", "개조식", f"{FIX}/ai-draft-report.md")
@@ -894,7 +884,7 @@ def test_check_all_diagnose():
     assert n.returncode == 0 and "## 장르" not in n.stdout and "## 원칙" in n.stdout, n.stdout[:300]
     last = r.stdout.rstrip("\n").splitlines()[-1]
     assert last.startswith("사전 검사: 막을 것 "), last
-    c = run(ALL, "--guide", "장피엠", f"{FIX}/abstain/already-clean.md")
+    c = run(ALL, "--guide", "업무", f"{FIX}/abstain/already-clean.md")
     assert c.stdout.rstrip("\n").splitlines()[-1].startswith("사전 검사: 깨끗 · "), c.stdout[-300:]
     print("PASS test_check_all_diagnose")
 
@@ -902,11 +892,11 @@ def test_check_all_diagnose():
 def test_check_all_verify():
     """--orig 가 있으면 검수 단계다. 막는 항목(장르 hard·원칙 S1·S2·취향 [규칙]·불변식 S1)만 내고 판정 한 줄로 끝난다.
     exit 1 = FAIL, 0 = PASS. 본 컨텍스트가 바퀴당 읽는 양이 JSON 넷(26K자)에서 이것 하나로 준다."""
-    f = run(ALL, "--guide", "장피엠", "--orig", f"{FIX}/fidelity/orig.md", f"{FIX}/fidelity/drift.md")
+    f = run(ALL, "--guide", "업무", "--orig", f"{FIX}/fidelity/orig.md", f"{FIX}/fidelity/drift.md")
     assert f.returncode == 1, f.stdout + f.stderr
     assert "판정: FAIL" in f.stdout and re.search(r"^\[F[13] ", f.stdout, re.M), f.stdout
     assert "[info]" not in f.stdout and len(f.stdout) < 4000, len(f.stdout)
-    p = run(ALL, "--guide", "장피엠", "--orig", f"{FIX}/abstain/already-clean.md", f"{FIX}/abstain/already-clean.md")
+    p = run(ALL, "--guide", "업무", "--orig", f"{FIX}/abstain/already-clean.md", f"{FIX}/abstain/already-clean.md")
     assert p.returncode == 0 and "판정: PASS" in p.stdout, p.stdout + p.stderr
     for out in (f.stdout, p.stdout):
         last = out.rstrip("\n").splitlines()[-1]
@@ -1164,7 +1154,7 @@ def test_at66_wiring():
     """세 가지 교훈형(AT-66)은 판정 질문으로 오지만 재작성이 정해진 조작으로 고친다. 윤문 프롬프트의 「쓰는 법」과
     불변식 2 가 그 근거를 적는다. 하나라도 빠지면 재작성이 판정 질문이라며 손대지 않거나 구조를 제멋대로 바꾼다.
     2026-09-30 · 검토 전용이 된 subagent.md 에서 prompt.py 「쓰는 법」으로 옮겼다."""
-    P, b = _build("장피엠")
+    P, b = _build("업무")
     at66 = next(l for l in P.WRITE if "AT-66" in l)
     assert "그 절 본문" in at66 and "부정·조건 표지" in at66, at66   # 부정이 든 제목을 고르면 check_fidelity 가 사라진 부정(F3 S2)으로 보고한다
     assert at66 in b
@@ -1223,7 +1213,7 @@ def test_check_all_taste_skip():
     assert block == 1 and g["규칙"] == 2 and human == ["W-03"], (block, g)
     assert len(lines) == 2 and "막지 않음" in lines[0] and "막지 않음" not in lines[1], lines
     assert check_all.taste_lines(d, True)[1] == 2
-    r = run("skills/slop-rewrite/scripts/check_all.py", "--guide", "장피엠", "--orig", f"{FIX}/clean-control.md",
+    r = run("skills/slop-rewrite/scripts/check_all.py", "--guide", "업무", "--orig", f"{FIX}/clean-control.md",
             "--taste-skip", "W-01,W-02", f"{FIX}/clean-control.md")
     assert r.returncode in (0, 1) and "판정:" in r.stdout, r.stdout[-500:] + r.stderr[-500:]
     print("PASS test_check_all_taste_skip")
@@ -1249,10 +1239,7 @@ def test_registered_guide():
     import register_guide as rg
     base = SKILL / "references" / "base-guidelines.json"
     bg = json.loads(base.read_text(encoding="utf-8"))
-    _, changed = rg.register(bg, "장피엠", "styleguides/jangpm", bg["장피엠"][0])
-    assert changed is False, "등록 템플릿이 기본 장피엠 설정과 다르다"
-    assert rg.BLOG_S14 == bg["_s14_blocks"]["장피엠"] and rg.BLOG_PACK == bg["_pack_sections"]["장피엠"]
-    for name in ("장피엠", "개조식"):
+    for name in ("업무", "개조식"):
         try:
             rg.remove(bg, name)
             raise AssertionError(f"기본 가이드 {name} 가 지워졌다")
@@ -1270,13 +1257,13 @@ def test_registered_guide():
         new = json.loads(tmp.read_text(encoding="utf-8"))
         # 사용자가 등록한 가이드가 이미 있어도 새 가이드는 기존 가이드들 뒤에 붙는다
         guides = [k for k in bg if not k.startswith("_")]
-        assert guides[:4] == ["장피엠", "개조식", "업무", "토스"], guides
+        assert guides[:2] == ["개조식", "업무"], guides
         assert [k for k in new if not k.startswith("_")] == guides + ["테스트가이드"] and new["_checker_kind"]["테스트가이드"] == "style"
         code = ("import sys; from pathlib import Path; sys.path.insert(0, %r); import check_all; "
                 "check_all.BASE = Path(%r); sys.exit(check_all.main(sys.argv[1:]))" % (scripts, str(tmp)))
         h = run("-c", code, "--guide", "없음", "--hint", prose)
         layer = h.stdout.splitlines()[2]
-        assert "줄글: 장피엠(기본), 업무(기본), 토스(기본), " in layer and ", 테스트가이드 · 개조식:" in layer, h.stdout + h.stderr
+        assert "개조식: 개조식(기본) · 줄글: 업무(기본), 테스트가이드 · 취향:" in layer, h.stdout + h.stderr
         # 줄글 가이드가 여럿이라 묻고, 이름을 주면 사전 검사가 그 가이드로 돈다
         assert h.returncode == 0 and h.stdout.splitlines()[3] == "가이드: 묻는다 · 가이드 둘 이상", h.stdout + h.stderr
         h = run("-c", code, "--guide", "테스트가이드", "--hint", prose)
@@ -1315,34 +1302,6 @@ def test_ai_tells_at22_conjugations():
     print("PASS test_ai_tells_at22_conjugations")
 
 
-def test_check_all_pack_numeric_free():
-    """Q1 · 장피엠 묶음의 §14 에 분포 목표가 남지 않는다. 문체 지시 문장은 남는다."""
-    p = run(ALL, "--guide", "장피엠", "--pack", f"{FIX}/ai-draft-prose.md").stdout
-    start = p.index("## 가이드 §14")
-    s14 = p[start:p.index("## 원칙", start)]     # §14 블록만. 뒤의 원칙·취향에는 수치가 있다
-    for bad in ("평균 55자", "86%", "3.5문장", "14% 이하", "(4%)", "(6%)"):
-        assert bad not in s14, (bad, s14[:400])
-    assert re.search(r"\d+자|\d+%|\d+문장", s14) is None, s14[:400]
-    for keep in ("주장으로 열고", "문단 끝 한 문장만 해요체", "본문 해라체 금지"):
-        assert keep in s14, (keep, s14[:400])
-    # 개조식 묶음은 손대지 않는다
-    q = run(ALL, "--guide", "개조식", "--pack", f"{FIX}/ai-draft-report.md").stdout
-    assert "## 가이드 §14" in q
-    print("PASS test_check_all_pack_numeric_free")
-
-
-def test_jangpm_checks_are_counts_only():
-    """Q1 · 장피엠 md 검수는 개수·불리언 규칙만 본다. 개조식은 그대로다."""
-    bg = json.loads((SKILL / "references/base-guidelines.json").read_text(encoding="utf-8"))
-    assert "--subset counts" in bg["_checks"]["장피엠"]["md"], bg["_checks"]["장피엠"]
-    assert "--short" in bg["_checks"]["장피엠"]["html"], bg["_checks"]["장피엠"]
-    assert bg["_checks"]["개조식"] == bg["_checks_short"]["개조식"], "개조식은 바뀌지 않는다"
-    assert bg["_s14_strip_numeric"] == ["줄글"], bg.get("_s14_strip_numeric")
-    # 장르로 걸리므로 사용자가 등록한 줄글 가이드도 같은 길을 간다
-    assert bg["_genre_of"]["장피엠"] == "줄글"
-    print("PASS test_jangpm_checks_are_counts_only")
-
-
 def test_fidelity_placeholder_added_s1():
     """Q5 · 결과에만 새로 생긴 자리표시자는 S1 이다. 본문에 달지 않고 작업 기록에 적는다.
     원문에 있던 자리표시자가 사라지는 것은 2026-10-02 부터 S2 보고다(그 문장을 지울 수 있다)."""
@@ -1364,7 +1323,7 @@ def test_brief_places_holes_in_record():
     2026-09-30 · 윤문 지시는 subagent.md 가 아니라 한 장 프롬프트(prompt.py)에 있어 그쪽을 본다.
     2026-10-26 · 설명표의 권장 예·수정 원칙 칸도 본다. 마지막 문장은 FAIL 줄 끝에, 사람 판단 행은 칸 전체가 검토 묶음에 실린다.
     같은 날 · 블로그 가이드(장피엠·토스)의 검토 묶음도 본다. 가이드 §11-2 가 자리표시자를 남기라고 했었다."""
-    _, b = _build("장피엠")
+    _, b = _build("업무")
     assert "작성자 확인" in b
     for gone in ("`[근거 필요: …]` 를", "`[사례 필요: …]` 를", "`[마무리 필요: 권유·전망]` 을"):
         assert gone not in b and gone not in BRIEF.read_text(encoding="utf-8"), gone
@@ -1377,7 +1336,7 @@ def test_brief_places_holes_in_record():
     from check_ai_tells import load_rules
     holes = [r.id for r in load_rules().rules if re.search(r"\[[^\]]*필요[^\]]*\]", r.good)]
     assert not holes, holes
-    for g in ("장피엠", "토스"):
+    for g in ("업무",):
         p = run(ALL, "--guide", g, "--pack", f"{FIX}/ai-draft-prose.md").stdout
         assert "자리표시자로 남" not in p, g
     print("PASS test_brief_places_holes_in_record")
@@ -1386,7 +1345,7 @@ def test_brief_places_holes_in_record():
 def test_brief_delivery_plan():
     """Q2 · 쓰기 전에 독자와 핵심 판단을 정한다. 시간순 문서는 뺀다.
     P5(2026-09-23) 뒤로 전달 계획 절은 없고, 한 장 프롬프트 「쓰는 법」 첫 줄이 그 자리다."""
-    P, b = _build("장피엠")
+    P, b = _build("업무")
     plan = P.WRITE[0]
     for s in ("누가 읽고", "핵심 판단은 원문의 첫 문단 안으로", "시간순"):
         assert s in plan, s
@@ -1410,14 +1369,13 @@ def test_reader_removed():
 
 def test_check_all_pack_examples():
     """Q3 · 묶음에 예문 절이 붙는다. 개조식은 2026-09-23 정부 보도자료 코퍼스에서 완성 문단 하나를 얻었다(전→후 쌍은 없다)."""
-    p = run(ALL, "--guide", "장피엠", "--pack", f"{FIX}/ai-draft-prose.md").stdout
-    assert "## 예문 · 장피엠" in p, p[:200]
-    ex = (ROOT / "styleguides/jangpm/examples.md").read_text(encoding="utf-8")
+    p = run(ALL, "--guide", "업무", "--pack", f"{FIX}/ai-draft-prose.md").stdout
+    assert "## 예문 · 업무" in p, p[:200]
+    ex = (ROOT / "styleguides/business/examples.md").read_text(encoding="utf-8")
     assert ex.strip() in p, "예문 파일이 그대로 실리지 않았다"
     assert "그대로 옮겨 쓰지 않는다" in ex, "베껴 쓰기 금지 문구가 없다"
     bg = json.loads((SKILL / "references/base-guidelines.json").read_text(encoding="utf-8"))
-    assert bg["_examples"] == {"장피엠": "styleguides/jangpm/examples.md",
-                               "개조식": "styleguides/report/examples.md",
+    assert bg["_examples"] == {"개조식": "styleguides/report/examples.md",
                                "업무": "styleguides/business/examples.md"}, bg.get("_examples")
     q = run(ALL, "--guide", "개조식", "--pack", f"{FIX}/ai-draft-report.md").stdout
     assert "## 예문 · 개조식" in q, q[:200]
@@ -1463,7 +1421,7 @@ def test_author_trailer_is_not_body():
 def test_brief_writes_trailer():
     """윤문 프롬프트가 트레일러 형식을 정하고, 작성자만 채울 수 있는 것만 적게 한다.
     2026-09-30 · 트레일러 형식은 subagent.md 가 아니라 prompt.py 「출력」 절에 있다."""
-    _, b = _build("장피엠")
+    _, b = _build("업무")
     assert "slop-rewrite:작성자 확인" in b
     assert "작성자만 채울 수 있는 것" in b and "없으면 붙이지 않는다" in b
     assert "제출 전에 이 줄부터 끝까지 지운다" in b
@@ -1597,7 +1555,7 @@ def test_prompt_build():
         for kw in (dict(clean=True, orig=prose), dict(flags=many, orig=prose), dict(flags=many, orig=form)):
             _, text = _build(g, taste_md=TASTE_SAMPLE, **kw)
             assert _prompt_len(text, kw["orig"]) <= budget, (g, list(kw), _prompt_len(text, kw["orig"]))
-    P, jang = _build("장피엠")
+    P, jang = _build("업무")
     # 주인의 취향 줄은 따로 잰다(0021). 넘으면 취향 규칙을 합치거나 줄인다. 공개본·CI 에는 주인 문서가 없다
     own = ROOT / "taste" / "writing-taste.md"
     if own.exists():
@@ -1609,9 +1567,9 @@ def test_prompt_build():
             assert f"- {r.id} · " not in jang, r.id
     assert "## 읽어야 보이는 것" not in jang and "## 예문" not in jang
     # 6 · 기권 줄은 원문이 깨끗할 때만, 걸린 곳 블록은 걸린 것이 있을 때만
-    assert P.ABSTAIN not in jang and P.ABSTAIN in _build("장피엠", clean=True)[1]
-    assert P.FLAGS_HEAD in jang and P.FLAGS_HEAD not in _build("장피엠", clean=True)[1]
-    capped = _build("장피엠", flags=many)[1]
+    assert P.ABSTAIN not in jang and P.ABSTAIN in _build("업무", clean=True)[1]
+    assert P.FLAGS_HEAD in jang and P.FLAGS_HEAD not in _build("업무", clean=True)[1]
+    capped = _build("업무", flags=many)[1]
     assert "- 외 " in capped and capped.count("행 · AT-18") < len(many), "걸린 곳 블록이 예산에서 끊기지 않았다"
     # 담당이 검수를 직접 한 번 돌리고 한 번만 고친다(2026-10-02)
     assert "--orig" in jang and "한 번 더 돌린다" in jang and "더 고치지 않는다" in jang
@@ -1639,24 +1597,23 @@ def test_prompt_merge_strengths():
     """2026-10-06 세 판 합치기(설계안 1·3·4·5·8). 먼저 잡는 것 셋이 맨 앞, 말끝은 원문의 주된 말끝 하나,
     장피엠 「문단 끝 해요체」 문장은 싣지 않고, 개조식은 서술 문단을 불릿으로 나누며 기권 줄을 쓰지 않고,
     양식 문서는 소제목·굵은 글씨를 지키며, 원문에 없던 요약 줄을 만들지 않는다."""
-    P, jang = _build("장피엠")
+    P, jang = _build("업무")
     # 8 · 먼저 잡는 것 셋이 첫 블록이다
     assert P.FIRST3_HEAD in jang and jang.index(P.FIRST3_HEAD) < jang.index("## 지키는 것"), jang[:400]
     assert re.findall(r"^## .+$", jang, re.M)[0] == P.FIRST3_HEAD
     for s in ("1. 비유로 말하기.", "2. 돌려 말하기.", "3. 뻔한 말을 길게 하기."):
         assert s in jang, s
     # 1 · 말끝 한 줄. 합쇼체 원문은 합쇼체, 해라체 원문은 해라체. 장피엠 §14 의 해요체 배치 문장은 빠진다
-    assert "해요체 두 문장 연속" not in jang and "문단 끝 한 문장만 해요체" not in jang and "해라체 금지" not in jang
     assert "[종결]" in jang, "해요체 문장만 빠지고 [종결] 줄은 남는다"
     assert re.search(r"^- 말끝 · 원문에서 가장 많은 말끝은 합쇼체", jang, re.M), jang
-    haera = _build("장피엠", orig=ROOT / FIX / "three-lessons.md")[1]
+    haera = _build("업무", orig=ROOT / FIX / "three-lessons.md")[1]
     assert re.search(r"^- 말끝 · 원문에서 가장 많은 말끝은 해라체", haera, re.M)
     # 5 · 요약 줄을 새로 만들지 않고 핵심 판단은 원문 첫 문단 안으로
     assert "요약 줄" in jang and "첫 문단 안으로" in jang
     # 3 · 개조식은 서술 문단을 불릿으로 나누고, 원문이 깨끗해도 기권 줄을 싣지 않는다
     rep_clean = _build("개조식", clean=True, orig=ROOT / FIX / "ai-draft-report.md")[1]
     assert P.ABSTAIN not in rep_clean and P.REPORT_BULLETS in rep_clean
-    assert P.REPORT_BULLETS not in jang and P.ABSTAIN in _build("장피엠", clean=True)[1]
+    assert P.REPORT_BULLETS not in jang and P.ABSTAIN in _build("업무", clean=True)[1]
     # 4 · 양식 문서 · 힌트 줄에 표시가 붙고 프롬프트에 양식 줄이 실린다. RT-01(제목 고쳐 쓰기)은 싣지 않는다
     form = ROOT / FIX / "form-plan.md"
     h = run(ALL, "--guide", "없음", "--hint", f"{FIX}/form-plan.md").stdout.splitlines()[0]
@@ -1673,7 +1630,7 @@ def test_prompt_list_keep():
     「문단 단위로 다시 쓴다」가 목록까지 문단으로 뭉개게 했다(4차 평가 iter 24 → 7줄). 모든 가이드·장르에 실린다."""
     sys.path.insert(0, str(SKILL / "scripts"))
     import check_all as C
-    P, jang = _build("장피엠")
+    P, jang = _build("업무")
     assert "- 산문 문단은 자리를 땜질하지 말고 문단 단위로 다시 쓴다." in jang
     assert P.LIST_KEEP in jang and P.LIST_KEEP in P.WRITE
     for s in ("목록 모양으로 두고 항목 문장만 퇴고한다", "한 문단이나 한 문장으로 합치지 않고", "개수와 순서는 되도록 원문대로"):
@@ -1688,7 +1645,7 @@ def test_prompt_list_keep():
 def test_prompt_keep_hedges():
     """2026-10-06 설계안 7(결정 기록 0017) · 원문이 질문·가정으로 쓴 것을 단정으로 바꾸지 않고 정도를 나타내는 말을 지워
     강도를 바꾸지 않는다. 검수 코드가 뜻 뒤집기를 잡지 못해 지시 한 구가 유일한 장치다. 불변식 3 줄 안에 실린다."""
-    P, jang = _build("장피엠")
+    P, jang = _build("업무")
     keep = jang.split("## 지키는 것")[1].split("## ")[0]
     line3 = next(l for l in keep.splitlines() if l.startswith("3. 뜻 뒤집기 금지"))
     for s in ("질문·가정으로 쓴 것을 단정으로 바꾸지 않고", "강도를 바꾸지 않는다"):
@@ -1709,7 +1666,7 @@ def test_prompt_taste_lines():
         t = Path(d) / "writing-taste.md"
         extra = "W-99 [경향] 시험용 규칙은 한 줄로 실린다 — 적용: 공통 (시험) — 근거: T-9999 (n=1) — 예: 전 → 후 — 검출: human — 갱신 2026-09-23\n"
         t.write_bytes(real.replace("## 7.", extra + "\n## 7.", 1).encode("utf-8"))
-        P, text = _build("장피엠", taste_md=t)
+        P, text = _build("업무", taste_md=t)
         assert "- W-99 [경향] 시험용 규칙은 한 줄로 실린다 (적용: 공통)" in text, text[:800]
         for m in re.finditer(r"^(W-\d+) \[", real.split("## 7.")[0], re.M):
             assert f"- {m.group(1)} [" in text, m.group(1)
@@ -1720,23 +1677,23 @@ def test_prompt_taste_lines():
         import validate_taste as V
         assert V.prompt_taste_len(t.read_text(encoding="utf-8")) == len("\n".join(P.taste_rules(t)))
         assert V.PROMPT_TASTE_BUDGET == C.load_bg()["_prompt_taste_budget"]
-        _, none = _build("장피엠", taste_md=Path(d) / "없는파일.md")
+        _, none = _build("업무", taste_md=Path(d) / "없는파일.md")
         assert "## 이 사람의 취향" not in none and "W-0" not in none
     print("PASS test_prompt_taste_lines")
 
 
 def test_check_all_prompt():
     """P5 · check_all --prompt 는 build_prompt 를 그대로 내고, --record 가 없으면 exit 2."""
-    ok = run(ALL, "--guide", "장피엠", "--prompt", "--record", "S/rec.md", f"{FIX}/ai-draft-prose.md")
+    ok = run(ALL, "--guide", "업무", "--prompt", "--record", "S/rec.md", f"{FIX}/ai-draft-prose.md")
     assert ok.returncode == 0, ok.stderr
     assert ok.stdout.startswith("당신은 한국어 글을 퇴고하는 편집자다") and "S/rec.md" in ok.stdout
     # 원문 사전 검사에 걸린 것이 있으면 그 줄들이 실리고 기권 줄은 없다
     assert "## 원문에서 이미 걸린 곳" in ok.stdout and "검사기는 이 원문에서 막을 것을 찾지 못했다" not in ok.stdout
     assert re.search(r"^- \d+행 · AT-\d+", ok.stdout, re.M), ok.stdout[-1500:]
-    clean = run(ALL, "--guide", "장피엠", "--prompt", "--record", "S/rec.md", f"{FIX}/abstain/already-clean.md")
+    clean = run(ALL, "--guide", "업무", "--prompt", "--record", "S/rec.md", f"{FIX}/abstain/already-clean.md")
     assert clean.returncode == 0 and "검사기는 이 원문에서 막을 것을 찾지 못했다" in clean.stdout, clean.stdout[-600:]
     assert "## 원문에서 이미 걸린 곳" not in clean.stdout
-    bad = run(ALL, "--guide", "장피엠", "--prompt", f"{FIX}/ai-draft-prose.md")
+    bad = run(ALL, "--guide", "업무", "--prompt", f"{FIX}/ai-draft-prose.md")
     assert bad.returncode == 2 and "--record" in bad.stderr, bad.stderr
     print("PASS test_check_all_prompt")
 
@@ -1802,24 +1759,17 @@ def test_check_all_form_skip():
 def test_prompt_dedupe():
     """2026-10-23(0019) · 같은 지시는 한 줄만, 반대 방향이면 우선권(쓰는 법 > 가이드)에서 진 쪽을 프롬프트에서만 뺀다.
     가이드 파일과 검토 묶음(--pack)은 그대로다."""
-    P, jang = _build("장피엠")
-    gd = jang.split("## 가이드")[1].split("## ")[0]
-    for gone in ("섹션 시퀀스", "문학적 비유", "결론 요약", "이모지 목록", "평가 형용사", "없는 경험"):
-        assert gone not in gd, gone
-    for kept in ("[종결] 확인된 사실을 추측형으로", "종속절 중첩", "불릿 안 볼드 소제목", "없는 요소를"):
-        assert kept in gd, kept
+    P, jang = _build("업무")
     assert "평가어" in jang and "1. 비유로 말하기." in jang, "뺀 항목은 원칙·먼저 잡는 것 셋에 남는다"
-    toss = _build("토스")[1].split("## 가이드")[1].split("## ")[0]
-    assert "돌아오지 않는 비유" not in toss and "답 없는 질문" in toss, toss
-    biz = _build("업무")[1].split("## 가이드")[1].split("## ")[0]
+    biz = jang.split("## 가이드")[1].split("## ")[0]
     assert "처음 부른 이름" not in biz and "사물이 주어로" not in biz, biz
     assert "할 말을 예고하는 문장(「~에 대해 안내드리고자 합니다」, 「다음과 같이" in biz, "괄호 안 쉼표에서 나누지 않는다"
     rep = _build("개조식", orig=ROOT / FIX / "ai-draft-report.md")[1]
     assert P.PARA not in rep and P.REPORT_BULLETS in rep and P.LIST_KEEP in rep, "개조식은 문단 재작성 줄 대신 불릿 줄"
     assert "같은 개념에 같은 용어" not in rep and "약어는 첫 등장에 풀고" in rep
     assert P.PARA in jang
-    full = run(ALL, "--guide", "장피엠", "--pack", f"{FIX}/ai-draft-prose.md").stdout
-    assert "문학적 비유" in full and "섹션 시퀀스" in full, "검토 묶음은 가이드 줄을 덜지 않는다"
+    full = run(ALL, "--guide", "업무", "--pack", f"{FIX}/ai-draft-prose.md").stdout
+    assert "처음 부른 이름" in full and "사물이 주어로" in full, "검토 묶음은 가이드 줄을 덜지 않는다"
     print("PASS test_prompt_dedupe")
 
 
@@ -1924,8 +1874,6 @@ if __name__ == "__main__":
     test_fidelity_structure_free()
     test_abstain_fixture()
     test_compare_polish()
-    test_check_all_pack_numeric_free()
-    test_jangpm_checks_are_counts_only()
     test_fidelity_placeholder_added_s1()
     test_brief_places_holes_in_record()
     test_brief_delivery_plan()

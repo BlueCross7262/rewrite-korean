@@ -16,9 +16,9 @@ def test_report_titles():
     rule = check_all.REPORT_TITLES.read_text(encoding="utf-8").strip()
     bg = check_all.load_bg()
     # 문체와 무관하게 정확한 규칙 전문을 전달: 기본 둘, 없음, 사용자 등록 가이드.
-    bg["회귀가이드"] = bg["장피엠"]
+    bg["회귀가이드"] = bg["업무"]
     bg["_genre_of"]["회귀가이드"] = "줄글"
-    for guide in ("장피엠", "개조식", "없음", "회귀가이드"):
+    for guide in ("업무", "개조식", "없음", "회귀가이드"):
         packed = check_all.pack(bg, guide, ())
         assert packed.count(rule) == 1, guide
     brief = check_all.BRIEF.read_text(encoding="utf-8")

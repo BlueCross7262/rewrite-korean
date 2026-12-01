@@ -1,58 +1,32 @@
 {
-  "장피엠": [
-    "styleguides/jangpm/장피엠 글쓰기 문체 가이드라인.md"
-  ],
   "개조식": [
     "styleguides/report/개조식 보고서 작성 가이드라인.md"
   ],
   "업무": [
     "styleguides/business/업무 줄글 가이드라인.md"
   ],
-  "토스": [
-    "styleguides/toss/토스 글쓰기 문체 가이드라인.md"
-  ],
   "_builtin": [
-    "장피엠",
     "개조식",
-    "업무",
-    "토스"
+    "업무"
   ],
   "_checker_kind": {
-    "장피엠": "style",
     "개조식": "report",
-    "업무": "none",
-    "토스": "style"
+    "업무": "none"
   },
   "_checks": {
-    "장피엠": {
-      "md": "python -X utf8 skills/styleguide-builder/scripts/check_style.py --kit styleguides/jangpm --subset counts --json {file}",
-      "html": "python -X utf8 skills/slop-rewrite/scripts/check_html.py --guide 장피엠 --short {file}"
-    },
     "개조식": {
       "md": "python -X utf8 styleguides/report/scripts/check_report.py {file}",
       "html": "python -X utf8 skills/slop-rewrite/scripts/check_html.py --guide 개조식 {file}"
     },
-    "업무": {},
-    "토스": {
-      "md": "python -X utf8 skills/styleguide-builder/scripts/check_style.py --kit styleguides/toss --subset counts --json {file}",
-      "html": "python -X utf8 skills/slop-rewrite/scripts/check_html.py --guide 토스 --short {file}"
-    }
+    "업무": {}
   },
   "_short_chars": 800,
   "_checks_short": {
-    "장피엠": {
-      "md": "python -X utf8 skills/styleguide-builder/scripts/check_style.py --kit styleguides/jangpm --subset counts --json {file}",
-      "html": "python -X utf8 skills/slop-rewrite/scripts/check_html.py --guide 장피엠 --short {file}"
-    },
     "개조식": {
       "md": "python -X utf8 styleguides/report/scripts/check_report.py {file}",
       "html": "python -X utf8 skills/slop-rewrite/scripts/check_html.py --guide 개조식 {file}"
     },
-    "업무": {},
-    "토스": {
-      "md": "python -X utf8 skills/styleguide-builder/scripts/check_style.py --kit styleguides/toss --subset counts --json {file}",
-      "html": "python -X utf8 skills/slop-rewrite/scripts/check_html.py --guide 토스 --short {file}"
-    }
+    "업무": {}
   },
   "_checks_common": {
     "ai_tells": "python -X utf8 skills/slop-rewrite/scripts/check_ai_tells.py --genre {genre} --strict --json {file}",
@@ -60,11 +34,6 @@
     "fidelity": "python -X utf8 skills/slop-rewrite/scripts/check_fidelity.py --strict --json {orig} {file}"
   },
   "_pack_sections": {
-    "장피엠": [
-      "8",
-      "11-2",
-      "14"
-    ],
     "개조식": [
       "8",
       "11-1",
@@ -73,22 +42,9 @@
     ],
     "업무": [
       "14"
-    ],
-    "토스": [
-      "8",
-      "11-2",
-      "14"
     ]
   },
   "_s14_blocks": {
-    "장피엠": [
-      "문장",
-      "종결",
-      "접속",
-      "어휘",
-      "금지",
-      "AI 티"
-    ],
     "개조식": [
       "항목",
       "종결",
@@ -103,27 +59,12 @@
       "종결",
       "어휘",
       "금지"
-    ],
-    "토스": [
-      "문장",
-      "종결",
-      "접속",
-      "어휘",
-      "금지",
-      "AI 티"
     ]
   },
   "_s14_strip_numeric": [
     "줄글"
   ],
   "_prompt_s14_blocks": {
-    "장피엠": [
-      "문장",
-      "종결",
-      "접속",
-      "어휘",
-      "금지"
-    ],
     "개조식": [
       "항목",
       "종결",
@@ -142,37 +83,11 @@
   "_prompt_budget": 6000,
   "_prompt_taste_budget": 1500,
   "_prompt_s14_drop": {
-    "장피엠": [
-      "해요체",
-      "해라체",
-      "섹션 시퀀스"
-    ],
     "업무": [
       "처음 부른 이름"
     ]
   },
   "_prompt_s14_drop_items": {
-    "장피엠": {
-      "금지": [
-        "문학적 비유",
-        "결론 요약",
-        "단문 연타",
-        "이모지 목록",
-        "알아보겠습니다",
-        "평가 형용사",
-        "없는 경험"
-      ]
-    },
-    "토스": {
-      "금지": [
-        "결론 요약",
-        "단문 연타",
-        "돌아오지 않는 비유",
-        "알아보겠습니다",
-        "평가 형용사",
-        "없는 경험"
-      ]
-    },
     "업무": {
       "금지": [
         "사물이 주어로"
@@ -185,15 +100,12 @@
     }
   },
   "_examples": {
-    "장피엠": "styleguides/jangpm/examples.md",
     "개조식": "styleguides/report/examples.md",
     "업무": "styleguides/business/examples.md"
   },
   "_genre_of": {
-    "장피엠": "줄글",
     "개조식": "개조식",
-    "업무": "줄글",
-    "토스": "줄글"
+    "업무": "줄글"
   },
   "_form_skip": [
     "H2",
