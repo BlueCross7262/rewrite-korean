@@ -1,12 +1,12 @@
 {
-  "name": "slop-rewrite-marketplace",
-  "description": "slop-rewrite plugin 하나를 담은 marketplace",
+  "name": "rewrite-korean-marketplace",
+  "description": "rewrite-korean plugin 하나를 담은 marketplace",
   "owner": {
     "name": "cy.ryu"
   },
   "plugins": [
     {
-      "name": "slop-rewrite",
+      "name": "rewrite-korean",
       "source": ".",
       "description": "한국어 AI 초안의 AI 티를 덜어 내고 문체와 취향에 맞게 다시 쓰는 스킬 셋과 검사기"
     }
