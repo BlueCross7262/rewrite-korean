@@ -6,5 +6,13 @@
     "name": "cy.ryu"
   },
   "license": "MIT",
-  "keywords": ["korean", "editing", "writing", "style-guide"]
+  "keywords": ["korean", "editing", "writing", "style-guide"],
+  "userConfig": {
+    "allowedModels": {
+      "type": "string",
+      "title": "slop-rewrite 서브에이전트 허용 모델",
+      "description": "slop-rewrite 가 띄우는 서브에이전트에 허용할 모델 별칭을 쉼표로 나열한다. 예: opus,sonnet. 비우면 opus,sonnet 을 쓴다.",
+      "default": "opus,sonnet"
+    }
+  }
 }

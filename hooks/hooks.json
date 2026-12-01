@@ -1,0 +1,18 @@
+{
+  "description": "slop-rewrite 서브에이전트가 허용 모델(기본 opus, sonnet)로만 돌게 한다",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["-X", "utf8", "${CLAUDE_PLUGIN_ROOT}/hooks/model_guard.py"],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
